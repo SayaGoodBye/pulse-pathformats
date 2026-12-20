@@ -35,7 +35,16 @@ bool IsDrivePath(const std::string& path) {
            (path[2] == '\\' || path[2] == '/');
 }
 
-std::string FormatOne(const std::string& path, PathFormat format) {
+// The host hands selection paths to plugins in extended-length form
+// (\\?\E:\..., \\?\UNC\server\share). Copy them in the form users type.
+std::string StripExtendedPrefix(const std::string& path) {
+    if (path.rfind("\\\\?\\UNC\\", 0) == 0) return "\\\\" + path.substr(8);
+    if (path.rfind("\\\\?\\", 0) == 0 && IsDrivePath(path.substr(4))) return path.substr(4);
+    return path;
+}
+
+std::string FormatOne(const std::string& raw, PathFormat format) {
+    const std::string path = StripExtendedPrefix(raw);
     if (IsVirtualPath(path)) return path;  // pulse:device: / pulse:vfs: are not file paths
 
     switch (format) {
