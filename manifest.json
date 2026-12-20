@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "id": "com.pulse.pathformats",
+  "name": "路径格式",
+  "activation": "startup",
+  "contributes": {
+    "commands": []
+  }
+}

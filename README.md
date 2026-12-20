@@ -1,0 +1,63 @@
+# PathFormats
+
+Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定格式复制为文本。
+
+右键文件、文件夹或空白处 →「复制路径」子菜单：
+
+| 项 | 输出示例 |
+|---|---|
+| 正斜杠（/） | `E:/A_software/Pulse/SDK` |
+| 双反斜杠（\\\\） | `E:\\A_software\\Pulse\\SDK` |
+| 带引号（"..."） | `"E:\A_software\Pulse\SDK"` |
+| Git Bash（/e/...） | `/e/A_software/Pulse/SDK` |
+| WSL（/mnt/e/...） | `/mnt/e/A_software/Pulse/SDK` |
+| Windows 原样 | `E:\A_software\Pulse\SDK` |
+
+多选时每行一个；空白处使用当前目录；`pulse:device:` / `pulse:vfs:` 虚拟路径原样复制；剪贴板走 Win32 `CF_UNICODETEXT`。
+
+## 仓库结构
+
+```
+.
+├─ .github/workflows/build.yml   # 云端 MSVC 构建并打包 .pulse-ext
+├─ CMakeLists.txt
+├─ manifest.json                 # id: com.pulse.pathformats
+├─ plugin.cpp
+└─ README.md
+```
+
+## 构建（不需要本机编译器）
+
+推送到 GitHub 后，`Build Pulse plugin` 工作流在 `windows-latest` 上：
+
+1. 克隆 Pulse `v1.0.64`（preview3 SDK 头与打包工具）
+2. 用 VS 2022 生成器编译 x64 DLL
+3. `native-manifest` → `pack` → `verify`
+4. 上传 artifact `com.pulse.pathformats`（内含 `com.pulse.pathformats.pulse-ext`）
+
+也可以手动 `workflow_dispatch` 触发。CI 里必须使用 preview3 头：产物标记为 `3`，当前 Pulse 1.0.63 才接受。
+
+## 安装到 Pulse
+
+下载 artifact 后在本机执行（只需要 Python）：
+
+```powershell
+cd E:/A_software/Pulse/SDK/_preview3/sdk-root
+python tools/extensions/pulse_ext.py --json verify <artifact>/com.pulse.pathformats.pulse-ext
+python tools/extensions/pulse_ext.py --json install <artifact>/com.pulse.pathformats.pulse-ext --allow-native --accept-capabilities
+python tools/extensions/pulse_ext.py --json enable com.pulse.pathformats --allow-native
+```
+
+省略 `--store` 时写入 `%LOCALAPPDATA%\Pulse\extensions`。首次安装默认禁用，`enable` 后重启 Pulse 生效。
+
+## 本机构建（可选）
+
+需要 Visual Studio 2022 Build Tools、CMake 3.25+、Ninja、Windows SDK：
+
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+  -DPULSE_SDK_INCLUDE=E:/A_software/Pulse/SDK/_preview3/sdk-root/sdk/native/include
+cmake --build build
+```
+
+升级到 Pulse 1.0.65+ 后把 `PULSE_SDK_INCLUDE` 换成 `E:/A_software/Pulse/SDK/sdk/native/include` 重新编译即可。

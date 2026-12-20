@@ -1,0 +1,46 @@
+name: Build Pulse plugin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch Pulse preview3 SDK
+        shell: pwsh
+        run: git clone --depth 1 --branch v1.0.64 https://github.com/jimmgreen/pulse.git pulse-src
+
+      - name: Configure
+        shell: pwsh
+        run: >
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          -DPULSE_SDK_INCLUDE="${{ github.workspace }}/pulse-src/sdk/native/include"
+
+      - name: Build
+        shell: pwsh
+        run: cmake --build build --config Release
+
+      - name: Stage manifest and pack
+        shell: pwsh
+        run: |
+          python pulse-src/tools/extensions/pulse_ext.py --json native-manifest manifest.json `
+            --library build/Release/com_pulse_pathformats.dll `
+            --output build/Release/manifest.json
+          python pulse-src/tools/extensions/pulse_ext.py --json pack `
+            build/Release/manifest.json --output build/com.pulse.pathformats.pulse-ext
+          python pulse-src/tools/extensions/pulse_ext.py --json verify `
+            build/com.pulse.pathformats.pulse-ext
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: com.pulse.pathformats
+          path: build/com.pulse.pathformats.pulse-ext
+          if-no-files-found: error

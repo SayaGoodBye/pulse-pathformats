@@ -1,0 +1,8 @@
+/build/
+/cmake-build-*/
+/.vs/
+*.dll
+*.pdb
+*.lib
+*.obj
+*.pulse-ext
