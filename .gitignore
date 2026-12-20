@@ -6,3 +6,6 @@
 *.lib
 *.obj
 *.pulse-ext
+/artifacts/
+/harness.json
+/harness.err
