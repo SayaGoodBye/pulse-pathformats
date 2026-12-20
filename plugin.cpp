@@ -163,7 +163,7 @@ public:
     LocalText Name() const override { return Tr("路径格式", "路徑格式", "Path formats"); }
 
     PulseStatus OnStart() override {
-        const LocalText group = Tr("复制路径", "複製路徑", "Copy path");
+        const LocalText group = Tr("路径格式", "路徑格式", "Path formats");
 
         AddCommand("copy.forward", Tr("正斜杠（/）", "正斜線（/）", "Forward slashes (/)"),
                    PathFormat::ForwardSlash, group);
