@@ -24,7 +24,7 @@ using namespace pulse::sdk;
 
 namespace {
 
-enum class Format { ForwardSlash, EscapedBackslash, Quoted, GitBash, Wsl, Native };
+enum class PathFormat { ForwardSlash, EscapedBackslash, Quoted, GitBash, Wsl, Native };
 
 bool IsVirtualPath(const std::string& path) {
     return path.rfind("pulse:", 0) == 0;
@@ -35,20 +35,20 @@ bool IsDrivePath(const std::string& path) {
            (path[2] == '\\' || path[2] == '/');
 }
 
-std::string FormatOne(const std::string& path, Format format) {
+std::string FormatOne(const std::string& path, PathFormat format) {
     if (IsVirtualPath(path)) return path;  // pulse:device: / pulse:vfs: are not file paths
 
     switch (format) {
-    case Format::Native:
+    case PathFormat::Native:
         return path;
 
-    case Format::ForwardSlash: {
+    case PathFormat::ForwardSlash: {
         std::string out = path;
         for (char& c : out) if (c == '\\') c = '/';
         return out;
     }
 
-    case Format::EscapedBackslash: {
+    case PathFormat::EscapedBackslash: {
         std::string out;
         out.reserve(path.size() * 2);
         for (char c : path) {
@@ -58,7 +58,7 @@ std::string FormatOne(const std::string& path, Format format) {
         return out;
     }
 
-    case Format::Quoted: {
+    case PathFormat::Quoted: {
         std::string out = "\"";
         out += path;
         // A backslash right before the closing quote must be doubled.
@@ -67,7 +67,7 @@ std::string FormatOne(const std::string& path, Format format) {
         return out;
     }
 
-    case Format::GitBash: {
+    case PathFormat::GitBash: {
         if (IsDrivePath(path)) {
             std::string out = "/";
             out += static_cast<char>(std::tolower(static_cast<unsigned char>(path[0])));
@@ -82,7 +82,7 @@ std::string FormatOne(const std::string& path, Format format) {
         return out;
     }
 
-    case Format::Wsl: {
+    case PathFormat::Wsl: {
         if (IsDrivePath(path)) {
             std::string out = "/mnt/";
             out += static_cast<char>(std::tolower(static_cast<unsigned char>(path[0])));
@@ -100,7 +100,7 @@ std::string FormatOne(const std::string& path, Format format) {
     return path;
 }
 
-std::string BuildText(const Selection& selection, Format format) {
+std::string BuildText(const Selection& selection, PathFormat format) {
     std::string out;
     auto add = [&](const std::string& path) {
         if (path.empty()) return;
@@ -166,22 +166,22 @@ public:
         const LocalText group = Tr("复制路径", "複製路徑", "Copy path");
 
         AddCommand("copy.forward", Tr("正斜杠（/）", "正斜線（/）", "Forward slashes (/)"),
-                   Format::ForwardSlash, group);
+                   PathFormat::ForwardSlash, group);
         AddCommand("copy.escaped", Tr("双反斜杠（\\\\）", "雙反斜線（\\\\）", "Escaped backslashes (\\\\)"),
-                   Format::EscapedBackslash, group);
+                   PathFormat::EscapedBackslash, group);
         AddCommand("copy.quoted", Tr("带引号（\"...\"）", "帶引號（\"...\"）", "Quoted (\"...\")"),
-                   Format::Quoted, group);
+                   PathFormat::Quoted, group);
         AddCommand("copy.gitbash", Tr("Git Bash（/e/...）", "Git Bash（/e/...）", "Git Bash (/e/...)"),
-                   Format::GitBash, group);
+                   PathFormat::GitBash, group);
         AddCommand("copy.wsl", Tr("WSL（/mnt/e/...）", "WSL（/mnt/e/...）", "WSL (/mnt/e/...)"),
-                   Format::Wsl, group);
+                   PathFormat::Wsl, group);
         AddCommand("copy.native", Tr("Windows 原样", "Windows 原樣", "Windows as-is"),
-                   Format::Native, group);
+                   PathFormat::Native, group);
         return PULSE_OK;
     }
 
 private:
-    void AddCommand(const char* id, LocalText title, Format format, LocalText group) {
+    void AddCommand(const char* id, LocalText title, PathFormat format, LocalText group) {
         auto run = [this, format](const Selection& selection) { CopySelection(selection, format); };
         // The grouped submenu needs PULSE_COMMAND_GROUP_SUBMENU; a host that
         // refuses it still gets the flat group.
@@ -189,7 +189,7 @@ private:
             Command(id, title).Anything(0, 4096).Background().Group(group, false).Icon(PULSE_ICON_PATH).Run(run);
     }
 
-    void CopySelection(const Selection& selection, Format format) {
+    void CopySelection(const Selection& selection, PathFormat format) {
         const std::string text = BuildText(selection, format);
         if (text.empty()) return;
         if (SetClipboardUtf8(text))
