@@ -316,46 +316,50 @@ private:
         if (!icons || !icons->Available()) return;
 
         static const char* const kGroup[] = {"M4.5 4 L8.5 12", "M9.5 4 L13.5 12"};
-        group_icon_id_ = RegisterStrokeIcon(*icons, group_reg_, "backslashes", kGroup, 2, 1600);
+        group_icon_id_ = RegisterIcon(*icons, group_reg_, "backslashes", kGroup, 2, PULSE_ICON_DRAW_STROKE, 1600);
         icon_ids_[static_cast<std::size_t>(PathFormat::EscapedBackslash)] = group_icon_id_;
 
         static const char* const kForward[] = {"M5 13 L11 3"};
         icon_ids_[static_cast<std::size_t>(PathFormat::ForwardSlash)] =
-            RegisterStrokeIcon(*icons, icon_regs_[0], "slash-forward", kForward, 1, 1500);
+            RegisterIcon(*icons, icon_regs_[0], "slash-forward", kForward, 1, PULSE_ICON_DRAW_STROKE, 1500);
         static const char* const kNative[] = {"M5 3 L11 13"};
         icon_ids_[static_cast<std::size_t>(PathFormat::Native)] =
-            RegisterStrokeIcon(*icons, icon_regs_[1], "slash-back", kNative, 1, 1500);
+            RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1, PULSE_ICON_DRAW_STROKE, 1500);
         static const char* const kQuote[] = {
-            "M5.5 3.8 L5.5 6.2 A1.1 1.1 0 0 1 4.4 7.3 "
-            "M8.3 3.8 L8.3 6.2 A1.1 1.1 0 0 1 7.2 7.3"};
+            "M5.0 7.4 A2.6 2.6 0 1 0 5.0 12.6 A2.6 2.6 0 1 0 5.0 7.4 Z",
+            "M3.1 9.2 L4.4 3.1 L6.9 3.5 L5.7 9.6 Z",
+            "M9.6 7.4 A2.6 2.6 0 1 0 9.6 12.6 A2.6 2.6 0 1 0 9.6 7.4 Z",
+            "M7.7 9.2 L9.0 3.1 L11.5 3.5 L10.3 9.6 Z"};
         icon_ids_[static_cast<std::size_t>(PathFormat::Quoted)] =
-            RegisterStrokeIcon(*icons, icon_regs_[2], "quote", kQuote, 1, 1500);
+            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4, PULSE_ICON_DRAW_FILL, 0);
         static const char* const kDollar[] = {
             "M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
             "M8 3 L8 14"};
         icon_ids_[static_cast<std::size_t>(PathFormat::GitBash)] =
-            RegisterStrokeIcon(*icons, icon_regs_[3], "dollar", kDollar, 2, 1500);
+            RegisterIcon(*icons, icon_regs_[3], "dollar", kDollar, 2, PULSE_ICON_DRAW_STROKE, 1500);
         static const char* const kPrompt[] = {"M4 5 L8 8 L4 11", "M9 12 H12.5"};
         icon_ids_[static_cast<std::size_t>(PathFormat::Wsl)] =
-            RegisterStrokeIcon(*icons, icon_regs_[4], "prompt", kPrompt, 2, 1500);
+            RegisterIcon(*icons, icon_regs_[4], "prompt", kPrompt, 2, PULSE_ICON_DRAW_STROKE, 1500);
         static const char* const kFile[] = {"M4 2.5 H9 L12 5.5 V13.5 H4 Z", "M9 2.5 V5.5 H12"};
         icon_ids_[static_cast<std::size_t>(PathFormat::FileName)] =
-            RegisterStrokeIcon(*icons, icon_regs_[5], "file", kFile, 2, 1500);
+            RegisterIcon(*icons, icon_regs_[5], "file", kFile, 2, PULSE_ICON_DRAW_STROKE, 1500);
     }
 
-    static uint32_t RegisterStrokeIcon(IconsClient& icons, IconRegistration& reg, const char* name,
-                                       const char* const* paths, std::size_t count, int stroke_milli) {
+    static uint32_t RegisterIcon(IconsClient& icons, IconRegistration& reg, const char* name,
+                                 const char* const* paths, std::size_t count, uint32_t draw_flags,
+                                 int stroke_milli) {
         std::vector<PulseIconLayer> layers;
         layers.reserve(count);
         for (std::size_t i = 0; i < count; ++i) {
             const char* path = paths[i];
-            layers.push_back({sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE,
-                              {path, std::strlen(path)}, PULSE_ICON_COLOR_INHERIT, 0,
-                              static_cast<int32_t>(stroke_milli), 0});
+            layers.push_back({sizeof(PulseIconLayer), draw_flags,
+                              {path, static_cast<uint32_t>(std::strlen(path))},
+                              PULSE_ICON_COLOR_INHERIT, 0,
+                              static_cast<uint32_t>(stroke_milli < 0 ? 0 : stroke_milli), 0});
         }
         const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
-                                             {name, std::strlen(name)}, layers.data(),
-                                             static_cast<uint32_t>(layers.size()), 0};
+                                             {name, static_cast<uint32_t>(std::strlen(name))},
+                                             layers.data(), static_cast<uint32_t>(layers.size()), 0};
         return reg.Register(icons.TableV1(), descriptor) == PULSE_OK ? reg.Id() : PULSE_ICON_PATH;
     }
 
