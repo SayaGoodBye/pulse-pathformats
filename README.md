@@ -12,8 +12,13 @@ Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定�
 | Git Bash（/e/...） | `/e/A_software/Pulse/SDK` |
 | WSL（/mnt/e/...） | `/mnt/e/A_software/Pulse/SDK` |
 | Windows 原样 | `E:\A_software\Pulse\SDK` |
+| 文件名 | `SDK` |
 
-多选时每行一个；空白处使用当前目录；`pulse:device:` / `pulse:vfs:` 虚拟路径原样复制；剪贴板走 Win32 `CF_UNICODETEXT`。
+多选时每行一个（路径或文件名）；空白处使用当前目录；`pulse:device:` / `pulse:vfs:` 虚拟路径原样复制，文件名项会跳过它们；剪贴板走 Win32 `CF_UNICODETEXT`。
+
+## 菜单顺序
+
+设置 → 扩展 → 路径格式 → 菜单顺序：为每一项选择 1–7 的位置，相同位置按默认顺序排列。修改后重启 Pulse 生效。
 
 ## 仓库结构
 
@@ -30,12 +35,12 @@ Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定�
 
 推送到 GitHub 后，`Build Pulse plugin` 工作流在 `windows-latest` 上：
 
-1. 克隆 Pulse `v1.0.64`（preview3 SDK 头与打包工具）
+1. 分别克隆 Pulse `v1.0.64`（preview3，供 1.0.63）与 `v1.0.65`（SDK 1.0.0）
 2. 用 VS 2022 生成器编译 x64 DLL
 3. `native-manifest` → `pack` → `verify`
-4. 上传 artifact `com.pulse.pathformats`（内含 `com.pulse.pathformats.pulse-ext`）
+4. 上传两个 artifact：`com.pulse.pathformats-preview3`（1.0.63）与 `com.pulse.pathformats`（1.0.65+）
 
-也可以手动 `workflow_dispatch` 触发。CI 里必须使用 preview3 头：产物标记为 `3`，当前 Pulse 1.0.63 才接受。
+也可以手动 `workflow_dispatch` 触发。产物标记与宿主匹配：1.0.63 只接受 preview3（`3`），1.0.65 用 SDK 1.0.0（`0`）。菜单组图标只有 1.0.65 构建包含；preview3 构建会自动省略。
 
 ## 安装到 Pulse
 

@@ -1,30 +1,46 @@
 // PathFormats - copy the current selection (or folder) as text in several
-// path formats. Built on pulse/app.hpp so the whole plugin stays inside the
-// DLL; only the public C ABI is used.
+// formats. Built on pulse/app.hpp so the whole plugin stays inside the DLL;
+// only the public C ABI is used.
 //
 // Menu (right-click a file, folder, or empty space):
-//   Copy path
-//     正斜杠            E:/A_software/Pulse/SDK
-//     双反斜杠          E:\\A_software\\Pulse\\SDK
-//     带引号            "E:\A_software\Pulse\SDK"
+//   Path formats
+//     Forward slashes   E:/A_software/Pulse/SDK
+//     Escaped           E:\\A_software\\Pulse\\SDK
+//     Quoted            "E:\A_software\Pulse\SDK"
 //     Git Bash          /e/A_software/Pulse/SDK
 //     WSL               /mnt/e/A_software/Pulse/SDK
-//     Windows 原样      E:\A_software\Pulse\SDK
+//     Windows as-is     E:\A_software\Pulse\SDK
+//     File name         SDK
+//
+// Several items copy one line each. Settings > Extensions > Path formats picks
+// every row's place in that submenu; a new order applies after Pulse restarts.
 #include <pulse/app.hpp>
+#include <pulse/kit.hpp>
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace pulse::sdk;
 
+// Pulse 1.0.63 ships the preview-3 headers, whose command builder has no group
+// icon; 1.0.65 (SDK 1.0.0) added it. One source builds against both.
+#if defined(PULSE_SDK_PREVIEW) && PULSE_SDK_PREVIEW == 3
+#define PULSE_PLUGIN_NO_GROUP_ICON 1
+#endif
+
 namespace {
 
-enum class PathFormat { ForwardSlash, EscapedBackslash, Quoted, GitBash, Wsl, Native };
+enum class PathFormat { ForwardSlash, EscapedBackslash, Quoted, GitBash, Wsl, Native, FileName };
+
+constexpr int kFormatCount = 7;
 
 bool IsVirtualPath(const std::string& path) {
     return path.rfind("pulse:", 0) == 0;
@@ -43,13 +59,23 @@ std::string StripExtendedPrefix(const std::string& path) {
     return path;
 }
 
-std::string FormatOne(const std::string& raw, PathFormat format) {
+std::string BaseName(const std::string& path) {
+    std::string trimmed = path;
+    while (!trimmed.empty() && (trimmed.back() == '\\' || trimmed.back() == '/')) trimmed.pop_back();
+    const auto slash = trimmed.find_last_of("\\/");
+    return slash == std::string::npos ? trimmed : trimmed.substr(slash + 1);
+}
+
+std::string FormatOne(const std::string& raw, const std::string& name, PathFormat format) {
     const std::string path = StripExtendedPrefix(raw);
-    if (IsVirtualPath(path)) return path;  // pulse:device: / pulse:vfs: are not file paths
+    if (IsVirtualPath(path)) return format == PathFormat::FileName ? std::string() : path;
 
     switch (format) {
     case PathFormat::Native:
         return path;
+
+    case PathFormat::FileName:
+        return name.empty() ? BaseName(path) : name;
 
     case PathFormat::ForwardSlash: {
         std::string out = path;
@@ -109,17 +135,20 @@ std::string FormatOne(const std::string& raw, PathFormat format) {
     return path;
 }
 
+// Every selected item becomes one line; the empty selection copies the folder
+// the menu was opened in.
 std::string BuildText(const Selection& selection, PathFormat format) {
     std::string out;
-    auto add = [&](const std::string& path) {
-        if (path.empty()) return;
+    auto add = [&](const std::string& path, const std::string& name) {
+        const std::string text = FormatOne(path, name, format);
+        if (text.empty()) return;
         if (!out.empty()) out += "\r\n";
-        out += FormatOne(path, format);
+        out += text;
     };
     if (selection.Empty()) {
-        add(selection.directory);
+        add(selection.directory, BaseName(selection.directory));
     } else {
-        for (const auto& item : selection.items) add(item.path);
+        for (const auto& item : selection.items) add(item.path, item.name);
     }
     return out;
 }
@@ -172,40 +201,151 @@ public:
     LocalText Name() const override { return Tr("路径格式", "路徑格式", "Path formats"); }
 
     PulseStatus OnStart() override {
-        const LocalText group = Tr("路径格式", "路徑格式", "Path formats");
+        group_ = Tr("路径格式", "路徑格式", "Path formats");
+#if !defined(PULSE_PLUGIN_NO_GROUP_ICON)
+        RegisterGroupIcon();
+#endif
 
-        AddCommand("copy.forward", Tr("正斜杠（/）", "正斜線（/）", "Forward slashes (/)"),
-                   PathFormat::ForwardSlash, group);
-        AddCommand("copy.escaped", Tr("双反斜杠（\\\\）", "雙反斜線（\\\\）", "Escaped backslashes (\\\\)"),
-                   PathFormat::EscapedBackslash, group);
-        AddCommand("copy.quoted", Tr("带引号（\"...\"）", "帶引號（\"...\"）", "Quoted (\"...\")"),
-                   PathFormat::Quoted, group);
-        AddCommand("copy.gitbash", Tr("Git Bash（/e/...）", "Git Bash（/e/...）", "Git Bash (/e/...)"),
-                   PathFormat::GitBash, group);
-        AddCommand("copy.wsl", Tr("WSL（/mnt/e/...）", "WSL（/mnt/e/...）", "WSL (/mnt/e/...)"),
-                   PathFormat::Wsl, group);
-        AddCommand("copy.native", Tr("Windows 原样", "Windows 原樣", "Windows as-is"),
-                   PathFormat::Native, group);
+        // Settings load asynchronously on first start; register the menu once
+        // the saved order is readable so it matches what the page shows.
+        if (Settings().Ready() || !Settings().Available()) {
+            RegisterCommands();
+        } else {
+            Settings().OnReady([this] { RegisterCommands(); });
+        }
+
+        (void)SettingsPage(SettingsPageSpec{
+            Name(),
+            [this] { return SettingsTree(); },
+            PositionDefaults(),
+            {},
+        });
         return PULSE_OK;
     }
 
 private:
-    void AddCommand(const char* id, LocalText title, PathFormat format, LocalText group) {
+    struct Entry {
+        const char* id;
+        const char* pos_key;
+        LocalText title;
+        PathFormat format;
+        int default_pos;
+    };
+
+    std::vector<Entry> Entries() const {
+        return {
+            {"copy.forward", "pos.forward", Tr("正斜杠（/）", "正斜線（/）", "Forward slashes (/)"),
+             PathFormat::ForwardSlash, 0},
+            {"copy.escaped", "pos.escaped", Tr("双反斜杠（\\\\）", "雙反斜線（\\\\）", "Escaped backslashes (\\\\)"),
+             PathFormat::EscapedBackslash, 1},
+            {"copy.quoted", "pos.quoted", Tr("带引号（\"...\"）", "帶引號（\"...\"）", "Quoted (\"...\")"),
+             PathFormat::Quoted, 2},
+            {"copy.gitbash", "pos.gitbash", Tr("Git Bash（/e/...）", "Git Bash（/e/...）", "Git Bash (/e/...)"),
+             PathFormat::GitBash, 3},
+            {"copy.wsl", "pos.wsl", Tr("WSL（/mnt/e/...）", "WSL（/mnt/e/...）", "WSL (/mnt/e/...)"),
+             PathFormat::Wsl, 4},
+            {"copy.native", "pos.native", Tr("Windows 原样", "Windows 原樣", "Windows as-is"),
+             PathFormat::Native, 5},
+            {"copy.filename", "pos.filename", Tr("文件名", "檔名", "File name"),
+             PathFormat::FileName, 6},
+        };
+    }
+
+    std::vector<std::pair<std::string, std::string>> PositionDefaults() const {
+        std::vector<std::pair<std::string, std::string>> keys;
+        for (const auto& entry : Entries())
+            keys.emplace_back(entry.pos_key, std::to_string(entry.default_pos));
+        return keys;
+    }
+
+    int Position(const char* key, int fallback) {
+        const int64_t value = Settings().GetInt(key, fallback);
+        return static_cast<int>(std::clamp<int64_t>(value, 0, kFormatCount - 1));
+    }
+
+    void RegisterCommands() {
+        if (commands_registered_) return;
+        commands_registered_ = true;
+        auto entries = Entries();
+        std::stable_sort(entries.begin(), entries.end(), [this](const Entry& a, const Entry& b) {
+            return Position(a.pos_key, a.default_pos) < Position(b.pos_key, b.default_pos);
+        });
+        for (const auto& entry : entries) AddCommand(entry.id, entry.title, entry.format);
+    }
+
+    void AddCommand(const char* id, LocalText title, PathFormat format) {
         auto run = [this, format](const Selection& selection) { CopySelection(selection, format); };
         // The grouped submenu needs PULSE_COMMAND_GROUP_SUBMENU; a host that
         // refuses it still gets the flat group.
-        if (Command(id, title).Anything(0, 4096).Background().Group(group, true).Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
-            Command(id, title).Anything(0, 4096).Background().Group(group, false).Icon(PULSE_ICON_PATH).Run(run);
+#if defined(PULSE_PLUGIN_NO_GROUP_ICON)
+        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true)
+                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
+            Command(id, title).Anything(0, 4096).Background().Group(group_, false)
+                .Icon(PULSE_ICON_PATH).Run(run);
+#else
+        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(group_icon_)
+                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
+            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(group_icon_)
+                .Icon(PULSE_ICON_PATH).Run(run);
+#endif
+    }
+
+    // Two slashes read better than a link ring at the 16 px used by menu rows.
+    void RegisterGroupIcon() {
+        auto* icons = Icons();
+        if (!icons || !icons->Available()) return;
+        static constexpr char kBack[] = "M2.5 4 L6 12";
+        static constexpr char kForward[] = "M10 12 L13.5 4";
+        const PulseIconLayer layers[] = {
+            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kBack, sizeof(kBack) - 1},
+             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
+            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kForward, sizeof(kForward) - 1},
+             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
+        };
+        const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
+                                             {"slashes", 7}, layers, 2, 0};
+        if (group_icon_reg_.Register(icons->TableV1(), descriptor) == PULSE_OK)
+            group_icon_ = group_icon_reg_.Id();
+    }
+
+    ModelTree SettingsTree() {
+        using namespace kit;
+        const std::vector<std::string> places = {"1", "2", "3", "4", "5", "6", "7"};
+        std::vector<ModelNode> rows;
+        for (const auto& entry : Entries()) {
+            rows.push_back(ChoiceRow(std::string("row.") + entry.id, Text(entry.title), {}, entry.pos_key,
+                                     places, "icon:path"));
+        }
+        return ModelTree(Page("page", {
+            Section("order", Text(Tr("菜单顺序", "選單順序", "Menu order")), std::move(rows),
+                    Text(Tr("选择每项在右键菜单中的位置；相同位置按默认顺序排列。",
+                            "選擇每項在右鍵選單中的位置；相同位置依預設順序排列。",
+                            "Pick each item's place in the context menu; ties keep the default order."))),
+            Section("apply", Text(Tr("生效", "生效", "Apply")), {
+                Notice("restart", "informational",
+                       Text(Tr("修改顺序后重启 Pulse 生效。", "修改順序後重新啟動 Pulse 生效。",
+                               "Restart Pulse for a new order to take effect."))),
+            }),
+        }));
     }
 
     void CopySelection(const Selection& selection, PathFormat format) {
         const std::string text = BuildText(selection, format);
         if (text.empty()) return;
-        if (SetClipboardUtf8(text))
-            Toast(Text(Tr("已复制路径", "已複製路徑", "Path copied")), Tone::Success);
-        else
+        const bool file_names = format == PathFormat::FileName;
+        if (SetClipboardUtf8(text)) {
+            Toast(Text(file_names ? Tr("已复制文件名", "已複製檔名", "File name copied")
+                                  : Tr("已复制路径", "已複製路徑", "Path copied")),
+                  Tone::Success);
+        } else {
             Toast(Text(Tr("无法写入剪贴板", "無法寫入剪貼簿", "Could not copy to the clipboard")), Tone::Error);
+        }
     }
+
+    LocalText group_;
+    uint32_t group_icon_ = PULSE_ICON_PATH;
+    IconRegistration group_icon_reg_;
+    bool commands_registered_ = false;
 };
 
 PULSE_APP(PathFormats)

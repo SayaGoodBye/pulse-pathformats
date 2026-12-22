@@ -11,12 +11,22 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Pulse 1.0.63 speaks the preview-3 ABI; 1.0.65 is the stable SDK.
+          - ref: v1.0.64
+            artifact: com.pulse.pathformats-preview3
+          - ref: v1.0.65
+            artifact: com.pulse.pathformats
+    name: Build (${{ matrix.ref }})
     steps:
       - uses: actions/checkout@v5
 
-      - name: Fetch Pulse preview3 SDK
+      - name: Fetch Pulse source (${{ matrix.ref }})
         shell: pwsh
-        run: git clone --depth 1 --branch v1.0.64 https://github.com/jimmgreen/pulse.git pulse-src
+        run: git clone --depth 1 --branch ${{ matrix.ref }} https://github.com/jimmgreen/pulse.git pulse-src
 
       - name: Configure
         shell: pwsh
@@ -41,6 +51,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: com.pulse.pathformats
+          name: ${{ matrix.artifact }}
           path: build/com.pulse.pathformats.pulse-ext
           if-no-files-found: error
