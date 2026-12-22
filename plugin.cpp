@@ -298,9 +298,9 @@ private:
             Command(id, title).Anything(0, 4096).Background().Group(group_, false)
                 .Icon(icon_id_).Run(run);
 #else
-        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(icon_id_)
+        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(group_icon_id_)
                 .Icon(icon_id_).Run(run) != PULSE_OK)
-            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(icon_id_)
+            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(group_icon_id_)
                 .Icon(icon_id_).Run(run);
 #endif
     }
@@ -308,20 +308,36 @@ private:
     // Two slashes read better than a link ring at the 16 px used by menu rows.
     void RegisterIcons() {
         icon_id_ = PULSE_ICON_PATH;
+        group_icon_id_ = PULSE_ICON_PATH;
         auto* icons = Icons();
         if (!icons || !icons->Available()) return;
+        const PulseIconsV1& table = icons->TableV1();
+
+        // Menu rows keep the slash pair.
         static constexpr char kBack[] = "M2.5 4 L6 12";
         static constexpr char kForward[] = "M10 12 L13.5 4";
-        const PulseIconLayer layers[] = {
+        const PulseIconLayer row_layers[] = {
             {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kBack, sizeof(kBack) - 1},
              PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
             {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kForward, sizeof(kForward) - 1},
              PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
         };
-        const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
-                                             {"slashes", 7}, layers, 2, 0};
-        if (icon_reg_.Register(icons->TableV1(), descriptor) == PULSE_OK)
-            icon_id_ = icon_reg_.Id();
+        const PulseIconDescriptor row_icon{sizeof(PulseIconDescriptor), 16000, {"slashes", 7},
+                                           row_layers, 2, 0};
+        if (icon_reg_.Register(table, row_icon) == PULSE_OK) icon_id_ = icon_reg_.Id();
+
+        // The submenu header uses two parallel backslashes.
+        static constexpr char kLeft[] = "M4.5 4 L8.5 12";
+        static constexpr char kRight[] = "M9.5 4 L13.5 12";
+        const PulseIconLayer group_layers[] = {
+            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kLeft, sizeof(kLeft) - 1},
+             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
+            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kRight, sizeof(kRight) - 1},
+             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
+        };
+        const PulseIconDescriptor group_icon{sizeof(PulseIconDescriptor), 16000, {"backslashes", 11},
+                                             group_layers, 2, 0};
+        if (group_reg_.Register(table, group_icon) == PULSE_OK) group_icon_id_ = group_reg_.Id();
     }
 
     ModelTree SettingsTree() {
@@ -369,7 +385,9 @@ private:
 
     LocalText group_;
     uint32_t icon_id_ = PULSE_ICON_PATH;
+    uint32_t group_icon_id_ = PULSE_ICON_PATH;
     IconRegistration icon_reg_;
+    IconRegistration group_reg_;
     bool commands_registered_ = false;
 };
 
