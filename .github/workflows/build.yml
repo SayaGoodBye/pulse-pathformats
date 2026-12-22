@@ -38,6 +38,11 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release
 
+      - name: Build headless harness (SDK 1.0.0)
+        if: matrix.ref == 'v1.0.65'
+        shell: pwsh
+        run: cmake --build build --config Release --target pulse_plugin_harness
+
       - name: Stage manifest and pack
         shell: pwsh
         run: |
@@ -48,6 +53,19 @@ jobs:
             build/Release/manifest.json --output build/com.pulse.pathformats.pulse-ext
           python pulse-src/tools/extensions/pulse_ext.py --json verify `
             build/com.pulse.pathformats.pulse-ext
+
+      - name: Smoke test the package (SDK 1.0.0)
+        if: matrix.ref == 'v1.0.65'
+        shell: pwsh
+        run: |
+          $verify = Join-Path $PWD 'build/verify'
+          if (Test-Path $verify) { Remove-Item -Recurse -Force $verify }
+          Copy-Item build/com.pulse.pathformats.pulse-ext build/verify.zip -Force
+          Expand-Archive build/verify.zip -DestinationPath $verify -Force
+          python pulse-src/tools/extensions/pulse_ext.py --json test $verify `
+            --library (Join-Path $verify 'com_pulse_pathformats.dll') `
+            --harness build/Release/pulse_plugin_harness.exe `
+            --smoke-commands --strict-resources
 
       - uses: actions/upload-artifact@v4
         with:
