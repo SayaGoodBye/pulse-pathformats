@@ -202,9 +202,7 @@ public:
 
     PulseStatus OnStart() override {
         group_ = Tr("路径格式", "路徑格式", "Path formats");
-#if !defined(PULSE_PLUGIN_NO_GROUP_ICON)
-        RegisterGroupIcon();
-#endif
+        RegisterIcons();
 
         // Settings load asynchronously on first start; register the menu once
         // the saved order is readable so it matches what the page shows.
@@ -220,6 +218,8 @@ public:
             PositionDefaults(),
             {},
         });
+        // Toggling a menu row rewrites its setting; apply visibility at once.
+        Settings().OnChanged([this] { ApplyVisibility(); });
         return PULSE_OK;
     }
 
@@ -253,9 +253,23 @@ private:
 
     std::vector<std::pair<std::string, std::string>> PositionDefaults() const {
         std::vector<std::pair<std::string, std::string>> keys;
-        for (const auto& entry : Entries())
+        for (const auto& entry : Entries()) {
             keys.emplace_back(entry.pos_key, std::to_string(entry.default_pos));
+            keys.emplace_back(VisKey(entry.id), "0");
+        }
         return keys;
+    }
+
+    static std::string VisKey(const char* id) { return std::string("vis.") + id; }
+
+    // 0 = shown, 1 = hidden.
+    bool RowHidden(const char* id) { return Settings().GetInt(VisKey(id), 0) != 0; }
+
+    void ApplyVisibility() {
+        if (!commands_registered_) return;
+        for (const auto& entry : Entries()) {
+            if (CommandHandle* handle = FindCommand(entry.id)) handle->SetHidden(RowHidden(entry.id));
+        }
     }
 
     int Position(const char* key, int fallback) {
@@ -271,6 +285,7 @@ private:
             return Position(a.pos_key, a.default_pos) < Position(b.pos_key, b.default_pos);
         });
         for (const auto& entry : entries) AddCommand(entry.id, entry.title, entry.format);
+        ApplyVisibility();
     }
 
     void AddCommand(const char* id, LocalText title, PathFormat format) {
@@ -279,19 +294,20 @@ private:
         // refuses it still gets the flat group.
 #if defined(PULSE_PLUGIN_NO_GROUP_ICON)
         if (Command(id, title).Anything(0, 4096).Background().Group(group_, true)
-                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
+                .Icon(icon_id_).Run(run) != PULSE_OK)
             Command(id, title).Anything(0, 4096).Background().Group(group_, false)
-                .Icon(PULSE_ICON_PATH).Run(run);
+                .Icon(icon_id_).Run(run);
 #else
-        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(group_icon_)
-                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
-            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(group_icon_)
-                .Icon(PULSE_ICON_PATH).Run(run);
+        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(icon_id_)
+                .Icon(icon_id_).Run(run) != PULSE_OK)
+            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(icon_id_)
+                .Icon(icon_id_).Run(run);
 #endif
     }
 
     // Two slashes read better than a link ring at the 16 px used by menu rows.
-    void RegisterGroupIcon() {
+    void RegisterIcons() {
+        icon_id_ = PULSE_ICON_PATH;
         auto* icons = Icons();
         if (!icons || !icons->Available()) return;
         static constexpr char kBack[] = "M2.5 4 L6 12";
@@ -304,19 +320,28 @@ private:
         };
         const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
                                              {"slashes", 7}, layers, 2, 0};
-        if (group_icon_reg_.Register(icons->TableV1(), descriptor) == PULSE_OK)
-            group_icon_ = group_icon_reg_.Id();
+        if (icon_reg_.Register(icons->TableV1(), descriptor) == PULSE_OK)
+            icon_id_ = icon_reg_.Id();
     }
 
     ModelTree SettingsTree() {
         using namespace kit;
         const std::vector<std::string> places = {"1", "2", "3", "4", "5", "6", "7"};
+        const std::vector<std::string> states = {Text(Tr("显示", "顯示", "Shown")),
+                                                 Text(Tr("隐藏", "隱藏", "Hidden"))};
+        std::vector<ModelNode> toggles;
         std::vector<ModelNode> rows;
         for (const auto& entry : Entries()) {
+            toggles.push_back(ChoiceRow(std::string("vis.") + entry.id, Text(entry.title), {},
+                                        VisKey(entry.id), states, "icon:eye"));
             rows.push_back(ChoiceRow(std::string("row.") + entry.id, Text(entry.title), {}, entry.pos_key,
                                      places, "icon:path"));
         }
         return ModelTree(Page("page", {
+            Section("commands", Text(Tr("右键菜单命令", "右鍵選單命令", "Context menu commands")),
+                    std::move(toggles),
+                    Text(Tr("逐项显示或隐藏；修改即时生效。", "逐項顯示或隱藏；修改即時生效。",
+                            "Show or hide each item; changes apply immediately."))),
             Section("order", Text(Tr("菜单顺序", "選單順序", "Menu order")), std::move(rows),
                     Text(Tr("选择每项在右键菜单中的位置；相同位置按默认顺序排列。",
                             "選擇每項在右鍵選單中的位置；相同位置依預設順序排列。",
@@ -343,8 +368,8 @@ private:
     }
 
     LocalText group_;
-    uint32_t group_icon_ = PULSE_ICON_PATH;
-    IconRegistration group_icon_reg_;
+    uint32_t icon_id_ = PULSE_ICON_PATH;
+    IconRegistration icon_reg_;
     bool commands_registered_ = false;
 };
 
