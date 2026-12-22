@@ -10,7 +10,7 @@
     "commands": [],
     "icons": [
       {
-        "id": "link-slash",
+        "id": "link",
         "viewBox": 16,
         "layers": [
           {
@@ -24,19 +24,13 @@
             "stroke": true,
             "strokeWidth": 1.35,
             "color": "#FFFFFF"
-          },
-          {
-            "path": "M11.2 14.7 L14.8 11.1",
-            "stroke": true,
-            "strokeWidth": 1.9,
-            "color": "#FFFFFF"
           }
         ]
       }
     ]
   },
   "showcase": {
-    "icon": "link-slash",
+    "icon": "link",
     "iconColor": "#66CCFF",
     "summary": {
       "zh": "以正斜杠、双反斜杠、带引号、Git Bash、WSL、Windows 原样或纯文件名复制路径。",
