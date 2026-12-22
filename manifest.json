@@ -1,6 +1,6 @@
 {
   "apiVersion": 1,
-  "id": "com.pulse.pathformats",
+  "id": "com.SayaGoodBye.pathformats",
   "name": "路径格式",
   "activation": "startup",
   "resources": [
