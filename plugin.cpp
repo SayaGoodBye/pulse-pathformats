@@ -294,17 +294,17 @@ private:
         auto run = [this, format](const Selection& selection) { CopySelection(selection, format); };
         // The grouped submenu needs PULSE_COMMAND_GROUP_SUBMENU; a host that
         // refuses it still gets the flat group.
-#if defined(PULSE_PLUGIN_NO_GROUP_ICON)
-        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true)
-                .Icon(IconFor(format)).Run(run) != PULSE_OK)
-            Command(id, title).Anything(0, 4096).Background().Group(group_, false)
-                .Icon(IconFor(format)).Run(run);
-#else
-        if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(group_icon_id_)
-                .Icon(IconFor(format)).Run(run) != PULSE_OK)
-            Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(group_icon_id_)
-                .Icon(IconFor(format)).Run(run);
+        auto build = [&](bool grouped) {
+            CommandBuilder cmd = Command(id, title);
+            cmd.Anything(0, 4096).Background().Group(group_, grouped);
+#if !defined(PULSE_PLUGIN_NO_GROUP_ICON)
+            cmd.GroupIcon(group_icon_id_);
 #endif
+            if (format == PathFormat::Quoted) cmd.Icon(std::string("quote"));
+            else cmd.Icon(IconFor(format));
+            return cmd.Run(run);
+        };
+        if (build(true) != PULSE_OK) build(false);
     }
 
     struct IconLayerSpec {
@@ -337,13 +337,7 @@ private:
         static const IconLayerSpec kNative[] = {{"M5 3 L11 13", PULSE_ICON_DRAW_STROKE, 1500}};
         icon_ids_[Index(PathFormat::Native)] =
             RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1);
-        static const IconLayerSpec kQuote[] = {
-            {"M4.6 8.2 A1.7 1.7 0 1 0 4.6 11.6 A1.7 1.7 0 1 0 4.6 8.2 Z", PULSE_ICON_DRAW_STROKE, 2000},
-            {"M8.8 8.2 A1.7 1.7 0 1 0 8.8 11.6 A1.7 1.7 0 1 0 8.8 8.2 Z", PULSE_ICON_DRAW_STROKE, 2000},
-            {"M3.7 9.2 C3.8 8.0 4.2 7.2 5.1 6.7", PULSE_ICON_DRAW_STROKE, 2000},
-            {"M7.9 9.2 C8.0 8.0 8.4 7.2 9.3 6.7", PULSE_ICON_DRAW_STROKE, 2000}};
-        icon_ids_[Index(PathFormat::Quoted)] =
-            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4);
+        // The quoted glyph is a manifest icon (fill) referenced by name.
         static const IconLayerSpec kDollar[] = {
             {"M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
              PULSE_ICON_DRAW_STROKE, 1500},
