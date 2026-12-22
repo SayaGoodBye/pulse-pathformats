@@ -1,6 +1,6 @@
 {
   "apiVersion": 1,
-  "id": "com.SayaGoodBye.pathformats",
+  "id": "com.sayagoodbye.pathformats",
   "name": "路径格式",
   "activation": "startup",
   "resources": [

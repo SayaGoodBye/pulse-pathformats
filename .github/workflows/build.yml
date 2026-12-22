@@ -17,9 +17,9 @@ jobs:
         include:
           # Pulse 1.0.63 speaks the preview-3 ABI; 1.0.65 is the stable SDK.
           - ref: v1.0.64
-            artifact: com.SayaGoodBye.pathformats-preview3
+            artifact: com.sayagoodbye.pathformats-preview3
           - ref: v1.0.65
-            artifact: com.SayaGoodBye.pathformats
+            artifact: com.sayagoodbye.pathformats
     name: Build (${{ matrix.ref }})
     steps:
       - uses: actions/checkout@v5
@@ -55,9 +55,9 @@ jobs:
             --library build/Release/com_pulse_pathformats.dll `
             --output build/Release/manifest.json
           python pulse-src/tools/extensions/pulse_ext.py --json pack `
-            build/Release/manifest.json --output build/com.SayaGoodBye.pathformats.pulse-ext
+            build/Release/manifest.json --output build/com.sayagoodbye.pathformats.pulse-ext
           python pulse-src/tools/extensions/pulse_ext.py --json verify `
-            build/com.SayaGoodBye.pathformats.pulse-ext
+            build/com.sayagoodbye.pathformats.pulse-ext
 
       - name: Smoke test the package (SDK 1.0.0)
         if: matrix.ref == 'v1.0.65'
@@ -65,7 +65,7 @@ jobs:
         run: |
           $verify = Join-Path $PWD 'build/verify'
           if (Test-Path $verify) { Remove-Item -Recurse -Force $verify }
-          Copy-Item build/com.SayaGoodBye.pathformats.pulse-ext build/verify.zip -Force
+          Copy-Item build/com.sayagoodbye.pathformats.pulse-ext build/verify.zip -Force
           Expand-Archive build/verify.zip -DestinationPath $verify -Force
           python pulse-src/tools/extensions/pulse_ext.py --json test $verify `
             --library (Join-Path $verify 'com_pulse_pathformats.dll') `
@@ -75,5 +75,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: build/com.SayaGoodBye.pathformats.pulse-ext
+          path: build/com.sayagoodbye.pathformats.pulse-ext
           if-no-files-found: error

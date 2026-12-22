@@ -31,7 +31,7 @@ Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定�
 .
 ├─ .github/workflows/build.yml   # 云端 MSVC 构建并打包 .pulse-ext
 ├─ CMakeLists.txt
-├─ manifest.json                 # id: com.SayaGoodBye.pathformats
+├─ manifest.json                 # id: com.sayagoodbye.pathformats
 ├─ plugin.cpp
 └─ README.md
 ```
@@ -43,7 +43,7 @@ Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定�
 1. 分别克隆 Pulse `v1.0.64`（preview3，供 1.0.63）与 `v1.0.65`（SDK 1.0.0）
 2. 用 VS 2022 生成器编译 x64 DLL
 3. `native-manifest` → `pack` → `verify`
-4. 上传两个 artifact：`com.SayaGoodBye.pathformats-preview3`（1.0.63）与 `com.SayaGoodBye.pathformats`（1.0.65+）
+4. 上传两个 artifact：`com.sayagoodbye.pathformats-preview3`（1.0.63）与 `com.sayagoodbye.pathformats`（1.0.65+）
 
 也可以手动 `workflow_dispatch` 触发。产物标记与宿主匹配：1.0.63 只接受 preview3（`3`），1.0.65 用 SDK 1.0.0（`0`）。菜单组图标只有 1.0.65 构建包含；preview3 构建会自动省略。
 
@@ -53,9 +53,9 @@ Pulse 原生扩展：把当前选择（或空白处的当前目录）按指定�
 
 ```powershell
 cd E:/A_software/Pulse/SDK/_preview3/sdk-root
-python tools/extensions/pulse_ext.py --json verify <artifact>/com.SayaGoodBye.pathformats.pulse-ext
-python tools/extensions/pulse_ext.py --json install <artifact>/com.SayaGoodBye.pathformats.pulse-ext --allow-native --accept-capabilities
-python tools/extensions/pulse_ext.py --json enable com.SayaGoodBye.pathformats --allow-native
+python tools/extensions/pulse_ext.py --json verify <artifact>/com.sayagoodbye.pathformats.pulse-ext
+python tools/extensions/pulse_ext.py --json install <artifact>/com.sayagoodbye.pathformats.pulse-ext --allow-native --accept-capabilities
+python tools/extensions/pulse_ext.py --json enable com.sayagoodbye.pathformats --allow-native
 ```
 
 省略 `--store` 时写入 `%LOCALAPPDATA%\Pulse\extensions`。首次安装默认禁用，`enable` 后重启 Pulse 生效。

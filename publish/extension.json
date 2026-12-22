@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "id": "com.SayaGoodBye.pathformats",
+  "id": "com.sayagoodbye.pathformats",
   "publisher": "d6b9e1e6996acc58b842ca22ecb55c25b3f7814e3e157d0c541b86303b835458",
   "name": {
     "zh": "路径格式",
@@ -35,19 +35,20 @@
       "released": "2026-12-22",
       "minPulse": "1.0.64",
       "sdkPreview": 3,
-      "manifestSha256": "88ae00efdf89ba1a518e28162df89b25b038e7fa1a1a520bca6e789223410f4e",
+      "manifestSha256": "391189937adabfcec27ee329d6457abd64d5d1f090dea1b4b3f027a7cdd304bf",
       "resources": [
+        "context.read",
         "settings.own"
       ],
       "package": {
-        "url": "https://github.com/SayaGoodBye/pulse-pathformats/releases/download/v1.0.0/com.SayaGoodBye.pathformats-1.0.0.pulse-ext",
-        "size": 151451,
-        "sha256": "308a2d858ef04e60f88135f0d777d29f56946dce1c7c4872c067d555eb3913cd"
+        "url": "https://github.com/SayaGoodBye/pulse-pathformats/releases/download/v1.0.0/com.sayagoodbye.pathformats-1.0.0.pulse-ext",
+        "size": 151459,
+        "sha256": "fe07b30339f38160d6ced9c5d6af8694c79e5ab58734ca6f09f83661ffcfafa6"
       },
       "signature": {
-        "url": "https://github.com/SayaGoodBye/pulse-pathformats/releases/download/v1.0.0/com.SayaGoodBye.pathformats-1.0.0.sig.json",
+        "url": "https://github.com/SayaGoodBye/pulse-pathformats/releases/download/v1.0.0/com.sayagoodbye.pathformats-1.0.0.sig.json",
         "size": 936,
-        "sha256": "f5eed1a7087364a609cf1eb1a3d8d2ea6a0ab8b08979caf926d15cdfd68c1460"
+        "sha256": "195b1e64082a2e3b0f42ea2cd45b60962163fb03423104a322702af00bb3d89f"
       },
       "notes": {
         "zh": "首个版本",
