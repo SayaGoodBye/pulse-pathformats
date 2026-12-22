@@ -39,9 +39,9 @@
     "icon": "link-slash",
     "iconColor": "#66CCFF",
     "summary": {
-      "zh": "以正斜杠、双反斜杠、带引号、Git Bash、WSL、Windows 原样或纯文件名复制路径；右键菜单可逐项开关并调整顺序。",
-      "tw": "以正斜線、雙反斜線、含引號、Git Bash、WSL、Windows 原樣或純檔名複製路徑；右鍵選單可逐項開關並調整順序。",
-      "en": "Copy paths as forward slashes, escaped backslashes, quoted, Git Bash, WSL, Windows native, or just the file name; toggle and reorder each context menu item."
+      "zh": "以正斜杠、双反斜杠、带引号、Git Bash、WSL、Windows 原样或纯文件名复制路径。",
+      "tw": "以正斜線、雙反斜線、含引號、Git Bash、WSL、Windows 原樣或純檔名複製路徑。",
+      "en": "Copy paths as forward slashes, escaped backslashes, quoted, Git Bash, WSL, Windows native, or just the file name."
     },
     "description": {
       "zh": "选中文件、文件夹或空白处即可复制，多选时每行一条。各格式的显示、顺序与位置在「设置 › 扩展 › 路径格式」中调整；顺序修改后重启 Pulse 生效。",
