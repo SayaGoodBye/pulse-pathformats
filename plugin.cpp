@@ -326,10 +326,10 @@ private:
         icon_ids_[static_cast<std::size_t>(PathFormat::Native)] =
             RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1, PULSE_ICON_DRAW_STROKE, 1500);
         static const char* const kQuote[] = {
-            "M5.0 7.4 A2.6 2.6 0 1 0 5.0 12.6 A2.6 2.6 0 1 0 5.0 7.4 Z",
-            "M3.1 9.2 L4.4 3.1 L6.9 3.5 L5.7 9.6 Z",
-            "M9.6 7.4 A2.6 2.6 0 1 0 9.6 12.6 A2.6 2.6 0 1 0 9.6 7.4 Z",
-            "M7.7 9.2 L9.0 3.1 L11.5 3.5 L10.3 9.6 Z"};
+            "M4.4 7.2 A3.0 3.0 0 1 0 4.4 13.2 A3.0 3.0 0 1 0 4.4 7.2 Z",
+            "M2.4 2.8 L6.0 4.0 L5.8 8.8 L2.6 8.0 Z",
+            "M10.6 7.2 A3.0 3.0 0 1 0 10.6 13.2 A3.0 3.0 0 1 0 10.6 7.2 Z",
+            "M8.6 2.8 L12.2 4.0 L12.0 8.8 L8.8 8.0 Z"};
         icon_ids_[static_cast<std::size_t>(PathFormat::Quoted)] =
             RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4, PULSE_ICON_DRAW_FILL, 0);
         static const char* const kDollar[] = {
