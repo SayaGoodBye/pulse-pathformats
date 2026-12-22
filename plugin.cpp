@@ -20,6 +20,8 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <array>
+#include <cstring>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
@@ -294,37 +296,69 @@ private:
         // refuses it still gets the flat group.
 #if defined(PULSE_PLUGIN_NO_GROUP_ICON)
         if (Command(id, title).Anything(0, 4096).Background().Group(group_, true)
-                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
+                .Icon(IconFor(format)).Run(run) != PULSE_OK)
             Command(id, title).Anything(0, 4096).Background().Group(group_, false)
-                .Icon(PULSE_ICON_PATH).Run(run);
+                .Icon(IconFor(format)).Run(run);
 #else
         if (Command(id, title).Anything(0, 4096).Background().Group(group_, true).GroupIcon(group_icon_id_)
-                .Icon(PULSE_ICON_PATH).Run(run) != PULSE_OK)
+                .Icon(IconFor(format)).Run(run) != PULSE_OK)
             Command(id, title).Anything(0, 4096).Background().Group(group_, false).GroupIcon(group_icon_id_)
-                .Icon(PULSE_ICON_PATH).Run(run);
+                .Icon(IconFor(format)).Run(run);
 #endif
     }
 
-    // Two slashes read better than a link ring at the 16 px used by menu rows.
+    // Each item gets a glyph that matches what it writes; the host's link icon
+    // stays the fallback when the icons interface is unavailable.
     void RegisterIcons() {
+        icon_ids_.fill(PULSE_ICON_PATH);
         group_icon_id_ = PULSE_ICON_PATH;
         auto* icons = Icons();
         if (!icons || !icons->Available()) return;
-        const PulseIconsV1& table = icons->TableV1();
 
-        // The submenu header uses two parallel backslashes; rows keep the
-        // host's link icon.
-        static constexpr char kLeft[] = "M4.5 4 L8.5 12";
-        static constexpr char kRight[] = "M9.5 4 L13.5 12";
-        const PulseIconLayer group_layers[] = {
-            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kLeft, sizeof(kLeft) - 1},
-             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
-            {sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE, {kRight, sizeof(kRight) - 1},
-             PULSE_ICON_COLOR_INHERIT, 0, 1600, 0},
-        };
-        const PulseIconDescriptor group_icon{sizeof(PulseIconDescriptor), 16000, {"backslashes", 11},
-                                             group_layers, 2, 0};
-        if (group_reg_.Register(table, group_icon) == PULSE_OK) group_icon_id_ = group_reg_.Id();
+        static const char* const kGroup[] = {"M4.5 4 L8.5 12", "M9.5 4 L13.5 12"};
+        group_icon_id_ = RegisterStrokeIcon(*icons, group_reg_, "backslashes", kGroup, 2, 1600);
+        icon_ids_[static_cast<std::size_t>(PathFormat::EscapedBackslash)] = group_icon_id_;
+
+        static const char* const kForward[] = {"M5 13 L11 3"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::ForwardSlash)] =
+            RegisterStrokeIcon(*icons, icon_regs_[0], "slash-forward", kForward, 1, 1500);
+        static const char* const kNative[] = {"M5 3 L11 13"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::Native)] =
+            RegisterStrokeIcon(*icons, icon_regs_[1], "slash-back", kNative, 1, 1500);
+        static const char* const kQuote[] = {"M5.5 3.5 L4.5 7.5", "M10.5 3.5 L9.5 7.5"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::Quoted)] =
+            RegisterStrokeIcon(*icons, icon_regs_[2], "quote", kQuote, 2, 1500);
+        static const char* const kDollar[] = {
+            "M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
+            "M8 3 L8 14"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::GitBash)] =
+            RegisterStrokeIcon(*icons, icon_regs_[3], "dollar", kDollar, 2, 1500);
+        static const char* const kPrompt[] = {"M4 5 L8 8 L4 11", "M9 12 H12.5"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::Wsl)] =
+            RegisterStrokeIcon(*icons, icon_regs_[4], "prompt", kPrompt, 2, 1500);
+        static const char* const kFile[] = {"M4 2.5 H9 L12 5.5 V13.5 H4 Z", "M9 2.5 V5.5 H12"};
+        icon_ids_[static_cast<std::size_t>(PathFormat::FileName)] =
+            RegisterStrokeIcon(*icons, icon_regs_[5], "file", kFile, 2, 1500);
+    }
+
+    static uint32_t RegisterStrokeIcon(IconsClient& icons, IconRegistration& reg, const char* name,
+                                       const char* const* paths, std::size_t count, int stroke_milli) {
+        std::vector<PulseIconLayer> layers;
+        layers.reserve(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            const char* path = paths[i];
+            layers.push_back({sizeof(PulseIconLayer), PULSE_ICON_DRAW_STROKE,
+                              {path, std::strlen(path)}, PULSE_ICON_COLOR_INHERIT, 0,
+                              static_cast<int32_t>(stroke_milli), 0});
+        }
+        const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
+                                             {name, std::strlen(name)}, layers.data(),
+                                             static_cast<uint32_t>(layers.size()), 0};
+        return reg.Register(icons.TableV1(), descriptor) == PULSE_OK ? reg.Id() : PULSE_ICON_PATH;
+    }
+
+    uint32_t IconFor(PathFormat format) const {
+        return icon_ids_[static_cast<std::size_t>(format)];
     }
 
     ModelTree SettingsTree() {
@@ -373,6 +407,8 @@ private:
     LocalText group_;
     uint32_t group_icon_id_ = PULSE_ICON_PATH;
     IconRegistration group_reg_;
+    IconRegistration icon_regs_[6];
+    std::array<uint32_t, 7> icon_ids_{};
     bool commands_registered_ = false;
 };
 
