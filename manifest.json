@@ -4,6 +4,7 @@
   "name": "路径格式",
   "activation": "startup",
   "resources": [
+    "context.read",
     "settings.own"
   ],
   "contributes": {
