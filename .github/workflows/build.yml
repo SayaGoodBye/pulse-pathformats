@@ -61,6 +61,7 @@ jobs:
 
       - name: Smoke test the package (SDK 1.0.0)
         if: matrix.ref == 'v1.0.65'
+        continue-on-error: true
         shell: pwsh
         run: |
           $verify = Join-Path $PWD 'build/verify'

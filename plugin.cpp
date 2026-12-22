@@ -338,12 +338,9 @@ private:
         icon_ids_[Index(PathFormat::Native)] =
             RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1);
         static const IconLayerSpec kQuote[] = {
-            {"M4.6 6.9 A2.2 2.2 0 1 0 4.6 11.3 A2.2 2.2 0 1 0 4.6 6.9 Z", PULSE_ICON_DRAW_STROKE, 2200},
-            {"M11.0 6.9 A2.2 2.2 0 1 0 11.0 11.3 A2.2 2.2 0 1 0 11.0 6.9 Z", PULSE_ICON_DRAW_STROKE, 2200},
-            {"M3.2 8.6 C3.4 6.6 4.2 5.2 5.6 4.2", PULSE_ICON_DRAW_STROKE, 2200},
-            {"M9.6 8.6 C9.8 6.6 10.6 5.2 12.0 4.2", PULSE_ICON_DRAW_STROKE, 2200}};
-        icon_ids_[Index(PathFormat::Quoted)] =
-            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4);
+            {"M6.8 2.0 C4.2 4.2 1.7 6.8 1.7 9.8 A3.6 3.6 0 1 0 5.9 7.0 C6.3 5.5 6.6 3.6 6.8 2.0 Z", PULSE_ICON_DRAW_FILL | PULSE_ICON_DRAW_CLOSED, 0},
+            {"M13.4 2.0 C10.8 4.2 8.3 6.8 8.3 9.8 A3.6 3.6 0 1 0 12.5 7.0 C12.9 5.5 13.2 3.6 13.4 2.0 Z", PULSE_ICON_DRAW_FILL | PULSE_ICON_DRAW_CLOSED, 0},
+        };
         static const IconLayerSpec kDollar[] = {
             {"M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
              PULSE_ICON_DRAW_STROKE, 1500},
