@@ -307,6 +307,16 @@ private:
 #endif
     }
 
+    struct IconLayerSpec {
+        const char* path;
+        uint32_t flags;
+        int stroke_milli;
+    };
+
+    static constexpr std::size_t Index(PathFormat format) noexcept {
+        return static_cast<std::size_t>(format);
+    }
+
     // Each item gets a glyph that matches what it writes; the host's link icon
     // stays the fallback when the icons interface is unavailable.
     void RegisterIcons() {
@@ -315,47 +325,54 @@ private:
         auto* icons = Icons();
         if (!icons || !icons->Available()) return;
 
-        static const char* const kGroup[] = {"M4.5 4 L8.5 12", "M9.5 4 L13.5 12"};
-        group_icon_id_ = RegisterIcon(*icons, group_reg_, "backslashes", kGroup, 2, PULSE_ICON_DRAW_STROKE, 1600);
-        icon_ids_[static_cast<std::size_t>(PathFormat::EscapedBackslash)] = group_icon_id_;
+        static const IconLayerSpec kGroup[] = {
+            {"M4.5 4 L8.5 12", PULSE_ICON_DRAW_STROKE, 1600},
+            {"M9.5 4 L13.5 12", PULSE_ICON_DRAW_STROKE, 1600}};
+        group_icon_id_ = RegisterIcon(*icons, group_reg_, "backslashes", kGroup, 2);
+        icon_ids_[Index(PathFormat::EscapedBackslash)] = group_icon_id_;
 
-        static const char* const kForward[] = {"M5 13 L11 3"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::ForwardSlash)] =
-            RegisterIcon(*icons, icon_regs_[0], "slash-forward", kForward, 1, PULSE_ICON_DRAW_STROKE, 1500);
-        static const char* const kNative[] = {"M5 3 L11 13"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::Native)] =
-            RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1, PULSE_ICON_DRAW_STROKE, 1500);
-        static const char* const kQuote[] = {
-            "M4.4 7.2 A3.0 3.0 0 1 0 4.4 13.2 A3.0 3.0 0 1 0 4.4 7.2 Z",
-            "M2.4 2.8 L6.0 4.0 L5.8 8.8 L2.6 8.0 Z",
-            "M10.6 7.2 A3.0 3.0 0 1 0 10.6 13.2 A3.0 3.0 0 1 0 10.6 7.2 Z",
-            "M8.6 2.8 L12.2 4.0 L12.0 8.8 L8.8 8.0 Z"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::Quoted)] =
-            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4, PULSE_ICON_DRAW_FILL, 0);
-        static const char* const kDollar[] = {
-            "M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
-            "M8 3 L8 14"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::GitBash)] =
-            RegisterIcon(*icons, icon_regs_[3], "dollar", kDollar, 2, PULSE_ICON_DRAW_STROKE, 1500);
-        static const char* const kPrompt[] = {"M4 5 L8 8 L4 11", "M9 12 H12.5"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::Wsl)] =
-            RegisterIcon(*icons, icon_regs_[4], "prompt", kPrompt, 2, PULSE_ICON_DRAW_STROKE, 1500);
-        static const char* const kFile[] = {"M4 2.5 H9 L12 5.5 V13.5 H4 Z", "M9 2.5 V5.5 H12"};
-        icon_ids_[static_cast<std::size_t>(PathFormat::FileName)] =
-            RegisterIcon(*icons, icon_regs_[5], "file", kFile, 2, PULSE_ICON_DRAW_STROKE, 1500);
+        static const IconLayerSpec kForward[] = {{"M5 13 L11 3", PULSE_ICON_DRAW_STROKE, 1500}};
+        icon_ids_[Index(PathFormat::ForwardSlash)] =
+            RegisterIcon(*icons, icon_regs_[0], "slash-forward", kForward, 1);
+        static const IconLayerSpec kNative[] = {{"M5 3 L11 13", PULSE_ICON_DRAW_STROKE, 1500}};
+        icon_ids_[Index(PathFormat::Native)] =
+            RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1);
+        static const IconLayerSpec kQuote[] = {
+            {"M4.7 6.7 A3.2 3.2 0 1 0 4.7 13.1 A3.2 3.2 0 1 0 4.7 6.7 Z", PULSE_ICON_DRAW_FILL, 0},
+            {"M11.3 6.7 A3.2 3.2 0 1 0 11.3 13.1 A3.2 3.2 0 1 0 11.3 6.7 Z", PULSE_ICON_DRAW_FILL, 0},
+            {"M2.8 7.9 C3.5 5.2 4.8 3.2 7.2 2.4", PULSE_ICON_DRAW_STROKE, 3400},
+            {"M9.4 7.9 C10.1 5.2 11.4 3.2 13.8 2.4", PULSE_ICON_DRAW_STROKE, 3400}};
+        icon_ids_[Index(PathFormat::Quoted)] =
+            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 4);
+        static const IconLayerSpec kDollar[] = {
+            {"M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
+             PULSE_ICON_DRAW_STROKE, 1500},
+            {"M8 3 L8 14", PULSE_ICON_DRAW_STROKE, 1500}};
+        icon_ids_[Index(PathFormat::GitBash)] =
+            RegisterIcon(*icons, icon_regs_[3], "dollar", kDollar, 2);
+        static const IconLayerSpec kPrompt[] = {
+            {"M4 5 L8 8 L4 11", PULSE_ICON_DRAW_STROKE, 1500},
+            {"M9 12 H12.5", PULSE_ICON_DRAW_STROKE, 1500}};
+        icon_ids_[Index(PathFormat::Wsl)] =
+            RegisterIcon(*icons, icon_regs_[4], "prompt", kPrompt, 2);
+        static const IconLayerSpec kFile[] = {
+            {"M4 2.5 H9 L12 5.5 V13.5 H4 Z", PULSE_ICON_DRAW_STROKE, 1500},
+            {"M9 2.5 V5.5 H12", PULSE_ICON_DRAW_STROKE, 1500}};
+        icon_ids_[Index(PathFormat::FileName)] =
+            RegisterIcon(*icons, icon_regs_[5], "file", kFile, 2);
     }
 
     static uint32_t RegisterIcon(IconsClient& icons, IconRegistration& reg, const char* name,
-                                 const char* const* paths, std::size_t count, uint32_t draw_flags,
-                                 int stroke_milli) {
+                                 const IconLayerSpec* specs, std::size_t count) {
         std::vector<PulseIconLayer> layers;
         layers.reserve(count);
         for (std::size_t i = 0; i < count; ++i) {
-            const char* path = paths[i];
-            layers.push_back({sizeof(PulseIconLayer), draw_flags,
+            const char* path = specs[i].path;
+            layers.push_back({sizeof(PulseIconLayer), specs[i].flags,
                               {path, static_cast<uint32_t>(std::strlen(path))},
                               PULSE_ICON_COLOR_INHERIT, 0,
-                              static_cast<uint32_t>(stroke_milli < 0 ? 0 : stroke_milli), 0});
+                              static_cast<uint32_t>(specs[i].stroke_milli < 0 ? 0 : specs[i].stroke_milli),
+                              0});
         }
         const PulseIconDescriptor descriptor{sizeof(PulseIconDescriptor), 16000,
                                              {name, static_cast<uint32_t>(std::strlen(name))},
