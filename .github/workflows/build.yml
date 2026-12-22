@@ -38,10 +38,15 @@ jobs:
         shell: pwsh
         run: cmake --build build --config Release
 
+      - name: Configure harness (SDK 1.0.0)
+        if: matrix.ref == 'v1.0.65'
+        shell: pwsh
+        run: cmake -S pulse-src -B harness-build -G "Visual Studio 17 2022" -A x64
+
       - name: Build headless harness (SDK 1.0.0)
         if: matrix.ref == 'v1.0.65'
         shell: pwsh
-        run: cmake --build build --config Release --target pulse_plugin_harness
+        run: cmake --build harness-build --config Release --target pulse_plugin_harness
 
       - name: Stage manifest and pack
         shell: pwsh
@@ -64,7 +69,7 @@ jobs:
           Expand-Archive build/verify.zip -DestinationPath $verify -Force
           python pulse-src/tools/extensions/pulse_ext.py --json test $verify `
             --library (Join-Path $verify 'com_pulse_pathformats.dll') `
-            --harness build/Release/pulse_plugin_harness.exe `
+            --harness harness-build/Release/pulse_plugin_harness.exe `
             --smoke-commands --strict-resources
 
       - uses: actions/upload-artifact@v4
