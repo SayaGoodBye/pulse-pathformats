@@ -300,8 +300,7 @@ private:
 #if !defined(PULSE_PLUGIN_NO_GROUP_ICON)
             cmd.GroupIcon(group_icon_id_);
 #endif
-            if (format == PathFormat::Quoted) cmd.Icon(std::string("quote"));
-            else cmd.Icon(IconFor(format));
+            cmd.Icon(IconFor(format));
             return cmd.Run(run);
         };
         if (build(true) != PULSE_OK) build(false);
@@ -337,7 +336,11 @@ private:
         static const IconLayerSpec kNative[] = {{"M5 3 L11 13", PULSE_ICON_DRAW_STROKE, 1500}};
         icon_ids_[Index(PathFormat::Native)] =
             RegisterIcon(*icons, icon_regs_[1], "slash-back", kNative, 1);
-        // The quoted glyph is a manifest icon (fill) referenced by name.
+        static const IconLayerSpec kQuote[] = {
+            {"M 7.13 3.94 C 5.83 4.59 4.74 6.04 4.60 7.64 C 6.26 7.64 7.57 8.51 7.57 9.88 C 7.57 11.12 6.48 12.06 5.03 12.06 C 3.58 12.06 2.50 10.97 2.50 9.52 C 2.50 6.55 4.52 4.23 7.13 3.94 Z", PULSE_ICON_DRAW_FILL | PULSE_ICON_DRAW_CLOSED, 0},
+            {"M 13.37 3.94 C 12.06 4.59 10.98 6.04 10.83 7.64 C 12.50 7.64 13.80 8.51 13.80 9.88 C 13.80 11.12 12.72 12.06 11.27 12.06 C 9.82 12.06 8.73 10.97 8.73 9.52 C 8.73 6.55 10.76 4.23 13.37 3.94 Z", PULSE_ICON_DRAW_FILL | PULSE_ICON_DRAW_CLOSED, 0}};
+        icon_ids_[Index(PathFormat::Quoted)] =
+            RegisterIcon(*icons, icon_regs_[2], "quote", kQuote, 2);
         static const IconLayerSpec kDollar[] = {
             {"M11 5.5 C9 4 6 4 6 6.5 C6 9 10 9.5 10 11.5 C10 13 7 13 5.5 11.5",
              PULSE_ICON_DRAW_STROKE, 1500},
